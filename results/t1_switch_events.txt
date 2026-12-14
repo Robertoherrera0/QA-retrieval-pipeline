@@ -1,0 +1,21 @@
+08:32:02 load started
+08:32:42 scaling up embed-bge to 1 replicas with 1 cores
+deployment.apps/embed-bge paused
+deployment.apps/embed-bge scaled
+deployment.apps/embed-bge resumed
+Waiting for deployment "embed-bge" rollout to finish: 0 of 1 updated replicas are available...
+deployment "embed-bge" successfully rolled out
+08:32:55 ready, redirecting embed to bge
+service/embed patched
+deployment.apps/embed-minilm scaled
+08:33:15 embed-minilm scaled down
+08:33:36 scaling up qa-roberta to 1 replicas with 1 cores
+deployment.apps/qa-roberta paused
+deployment.apps/qa-roberta scaled
+deployment.apps/qa-roberta resumed
+Waiting for deployment "qa-roberta" rollout to finish: 0 of 1 updated replicas are available...
+deployment "qa-roberta" successfully rolled out
+08:33:48 ready, redirecting qa to roberta
+service/qa patched
+deployment.apps/qa-tiny scaled
+08:34:08 qa-tiny scaled down
