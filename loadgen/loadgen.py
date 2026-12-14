@@ -34,7 +34,11 @@ def score(prediction, reference):
 
 def channel(target):
     return grpc.aio.insecure_channel(
-        target, options=[("grpc.service_config", ROUND_ROBIN)]
+        target,
+        options=[
+            ("grpc.service_config", ROUND_ROBIN),
+            ("grpc.dns_min_time_between_resolutions_ms", 5000),
+        ],
     )
 
 

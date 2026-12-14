@@ -52,11 +52,11 @@ def probe(tag, rate, duration, offset, k, search, slo_ms=None, warmup=5, cached=
     out_dir = RESULTS / "loadruns"
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_file = cache_name or (CACHE.name if cached else None)
-    upstream = ["--cache", f"/data/{cache_file}"] if cache_file else ["--embed", target("embed")]
+    upstream = (["--cache", f"/data/{cache_file}"] if cache_file
+                else ["--embed", "dns:///embed.qa.svc.cluster.local:50051"])
     command = [
-        "docker", "run", "--rm", "--network", "host", "-v", f"{RESULTS}:/data",
-        "qa-loadgen", "python", "loadgen.py",
-        *upstream, "--qa", target("qa"),
+        "python", "loadgen.py", *upstream,
+        "--qa", "dns:///qa.qa.svc.cluster.local:50051",
         "--pool", f"/data/{pool_name}", "--rate", str(rate),
         "--duration", str(duration), "--warmup", str(warmup),
         "--offset", str(offset), "--k", str(k), "--search", search,
@@ -64,5 +64,22 @@ def probe(tag, rate, duration, offset, k, search, slo_ms=None, warmup=5, cached=
     ]
     if slo_ms:
         command += ["--slo-ms", str(slo_ms)]
-    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    name = "loadgen-" + "".join(c if c.isalnum() else "-" for c in tag.lower())
+    overrides = {"spec": {
+        "containers": [{
+            "name": name, "image": "qa-loadgen:latest", "imagePullPolicy": "Never",
+            "env": [{"name": "GRPC_DNS_RESOLVER", "value": "native"}],
+            "command": command,
+            "volumeMounts": [{"name": "data", "mountPath": "/data"}],
+        }],
+        "volumes": [{"name": "data", "hostPath": {"path": str(RESULTS)}}],
+    }}
+    subprocess.run(["kubectl", "-n", "qa", "delete", "pod", name, "--ignore-not-found"],
+                   check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(
+        ["kubectl", "-n", "qa", "run", name, "--rm", "-i", "--quiet", "--restart=Never",
+         "--image=qa-loadgen:latest", "--image-pull-policy=Never",
+         "--overrides=" + json.dumps(overrides)],
+        check=True, stdout=subprocess.DEVNULL,
+    )
     return json.loads((out_dir / f"{tag}.json").read_text())

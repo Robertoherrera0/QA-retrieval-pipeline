@@ -153,7 +153,11 @@ def call_or_abort(batcher, request, context):
 def serve(register, servicer):
     start_http_server(int(os.environ.get("METRICS_PORT", "8000")))
     server = grpc.server(
-        futures.ThreadPoolExecutor(max_workers=int(os.environ.get("WORKERS", "32")))
+        futures.ThreadPoolExecutor(max_workers=int(os.environ.get("WORKERS", "32"))),
+        options=[
+            ("grpc.max_connection_age_ms", int(os.environ.get("MAX_CONN_AGE_MS", "15000"))),
+            ("grpc.max_connection_age_grace_ms", int(os.environ.get("MAX_CONN_GRACE_MS", "30000"))),
+        ],
     )
     register(servicer, server)
     server.add_insecure_port("[::]:" + os.environ.get("GRPC_PORT", "50051"))
