@@ -128,6 +128,11 @@ async def run(args):
     cache = load_cache(args.cache) if args.cache else None
     items = load_pool(args.pool, args.offset, len(arrivals),
                       limit=len(cache) if cache else None)
+    if args.pool2:
+        later = load_pool(args.pool2, 0, len(arrivals))
+        for i, due in enumerate(arrivals):
+            if due >= args.switch_at:
+                items[i] = later[i]
     requests = None
     embed = None
     if cache is None:
@@ -221,6 +226,8 @@ def main():
     p.add_argument("--peak", type=float, default=0.0)
     p.add_argument("--spikes", default="")
     p.add_argument("--spike-len", type=float, default=60.0)
+    p.add_argument("--pool2", default="")
+    p.add_argument("--switch-at", type=float, default=0.0)
     p.add_argument("--duration", type=float, required=True)
     p.add_argument("--warmup", type=float, default=5)
     p.add_argument("--offset", type=int, default=0)

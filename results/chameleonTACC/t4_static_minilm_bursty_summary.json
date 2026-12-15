@@ -1,0 +1,13 @@
+{
+  "mode": "static_minilm",
+  "low": 0.6374400000000001,
+  "peak": 8.0,
+  "sent": 2118,
+  "failed": 0,
+  "slo_attainment": 1.0,
+  "p95_ms": 1236.4246607932726,
+  "f1": 0.41382418300522317,
+  "core_seconds": 10728,
+  "reconfigurations": 0,
+  "variant_switches": 0
+}

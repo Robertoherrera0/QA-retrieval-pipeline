@@ -1,0 +1,13 @@
+{
+  "mode": "optimizer",
+  "low": 0.6374400000000001,
+  "peak": 8.0,
+  "sent": 2118,
+  "failed": 246,
+  "slo_attainment": 0.7724268177525968,
+  "p95_ms": 30000.0,
+  "f1": 0.5113123957089797,
+  "core_seconds": 14034,
+  "reconfigurations": 9,
+  "variant_switches": 5
+}

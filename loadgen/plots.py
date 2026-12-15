@@ -21,7 +21,8 @@ def read_requests(tag):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     due = np.array([r["due"] for r in rows])
     latency = np.array([r["e2e_ms"] if r["ok"] else TIMEOUT_MS for r in rows])
-    return due, latency
+    f1 = np.array([r["f1"] if r["ok"] else np.nan for r in rows])
+    return due, latency, f1
 
 
 def read_cores(tag):
@@ -33,25 +34,27 @@ def read_cores(tag):
     return t, level, cores
 
 
-def rolling_p95(due, latency, end, window=30, step=5):
+def rolling(due, values, end, stat, window=30, step=5):
     grid = np.arange(step, end + 1, step)
-    p95 = []
+    out = []
     for t in grid:
-        chosen = latency[(due > t - window) & (due <= t)]
-        p95.append(np.percentile(chosen, 95) if len(chosen) >= 5 else np.nan)
-    return grid, np.array(p95)
+        chosen = values[(due > t - window) & (due <= t)]
+        chosen = chosen[~np.isnan(chosen)]
+        out.append(stat(chosen) if len(chosen) >= 5 else np.nan)
+    return grid, np.array(out)
 
 
 def plot_run(tag):
     summary = json.loads((RESULTS / f"{tag}_summary.json").read_text())
-    due, latency = read_requests(tag)
+    due, latency, f1 = read_requests(tag)
     t, level, cores = read_cores(tag)
     end = int(due.max()) + 1
     bins = np.arange(0, end + 10, 10)
     offered = np.histogram(due, bins=bins)[0] / 10
-    grid, p95 = rolling_p95(due, latency, end)
+    grid, p95 = rolling(due, latency, end, lambda x: np.percentile(x, 95))
+    _, quality = rolling(due, f1, end, np.mean)
 
-    fig, axes = plt.subplots(4, 1, figsize=(7, 8), sharex=True)
+    fig, axes = plt.subplots(5, 1, figsize=(7, 10), sharex=True)
     axes[0].step(bins[:-1] + 10, offered, where="post", color="tab:blue")
     axes[0].set_ylabel("Offered load (req/s)")
     axes[1].step(t, level, where="post", color="tab:green")
@@ -63,12 +66,16 @@ def plot_run(tag):
     axes[2].axhline(SLO, color="black", linestyle="--", linewidth=0.8, label="SLO")
     axes[2].set_ylabel("p95 latency (ms)")
     axes[2].legend(loc="upper left", fontsize=7)
-    axes[3].step(t, cores, where="post", color="tab:purple")
-    axes[3].set_ylabel("Cores in use")
-    axes[3].set_xlabel("Time (s)")
-    axes[3].set_xlim(0, end)
+    axes[3].plot(grid, quality, color="tab:orange")
+    axes[3].set_ylabel("F1 (30 s mean)")
+    axes[4].step(t, cores, where="post", color="tab:purple")
+    axes[4].set_ylabel("Cores in use")
+    axes[4].set_xlabel("Time (s)")
+    axes[4].set_xlim(0, end)
     for ax in axes:
         ax.grid(alpha=0.3)
+        if tag.endswith("_drift"):
+            ax.axvline(end / 2, color="gray", linestyle=":")
     label = tag.replace("t4_", "").replace("_", " ")
     fig.suptitle(f"{label}, SLO attainment {summary['slo_attainment'] * 100:.2f}%", fontsize=10)
     fig.tight_layout()

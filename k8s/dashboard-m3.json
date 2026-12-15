@@ -1,0 +1,14 @@
+{
+ "uid": "qa-m3",
+ "title": "QA pipeline load adaptive optimizer",
+ "schemaVersion": 39,
+ "refresh": "5s",
+ "time": {"from": "now-12m", "to": "now"},
+ "templating": {"list": [{"name": "datasource", "type": "datasource", "query": "prometheus"}]},
+ "panels": [
+  {"id": 1, "type": "timeseries", "title": "Offered load", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "gridPos": {"x": 0, "y": 0, "w": 12, "h": 9}, "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "expr": "sum(rate(requests_total{stage=\"embedding\"}[15s]))", "legendFormat": "requests per second"}, {"refId": "B", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "expr": "sum(rate(requests_total{stage=\"embedding\", status=\"error\"}[15s]))", "legendFormat": "errors per second"}]},
+  {"id": 2, "type": "timeseries", "title": "Latency p95 by stage (SLO 7.879 s)", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "gridPos": {"x": 12, "y": 0, "w": 12, "h": 9}, "fieldConfig": {"defaults": {"unit": "s", "custom": {"thresholdsStyle": {"mode": "line"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 7.879}]}}, "overrides": []}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "expr": "histogram_quantile(0.95, sum by (le, stage) (rate(request_seconds_bucket[1m])))", "legendFormat": "{{stage}}"}]},
+  {"id": 3, "type": "timeseries", "title": "Ready replicas per variant (active configuration)", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "gridPos": {"x": 0, "y": 9, "w": 12, "h": 9}, "fieldConfig": {"defaults": {"unit": "none"}, "overrides": []}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "expr": "kube_deployment_status_replicas_ready{namespace=\"qa\", deployment=~\"embed-.*|qa-.*\"}", "legendFormat": "{{deployment}}"}]},
+  {"id": 4, "type": "timeseries", "title": "Cores in use", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "gridPos": {"x": 12, "y": 9, "w": 12, "h": 9}, "fieldConfig": {"defaults": {"unit": "none"}, "overrides": []}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "${datasource}"}, "expr": "3 * sum(kube_deployment_status_replicas_ready{namespace=\"qa\", deployment=~\"embed-.*|qa-.*\"})", "legendFormat": "cores"}]}
+ ]
+}
