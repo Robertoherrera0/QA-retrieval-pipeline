@@ -102,11 +102,23 @@ def summarize(args, arrivals, records):
     }
 
 
+def make_arrivals(args):
+    rng = np.random.default_rng(args.seed)
+    if not args.peak:
+        gaps = rng.exponential(1 / args.rate, size=int(args.rate * args.duration * 3) + 100)
+        arrivals = np.cumsum(gaps)
+        return arrivals[arrivals < args.duration]
+    half = args.duration / 2
+    gaps = rng.exponential(1 / args.peak, size=int(args.peak * args.duration * 1.5) + 100)
+    times = np.cumsum(gaps)
+    times = times[times < args.duration]
+    rate = args.low + (args.peak - args.low) * (1 - np.abs(times - half) / half)
+    return times[rng.random(len(times)) < rate / args.peak]
+
+
 async def run(args):
     rng = np.random.default_rng(args.seed)
-    gaps = rng.exponential(1 / args.rate, size=int(args.rate * args.duration * 3) + 100)
-    arrivals = np.cumsum(gaps)
-    arrivals = arrivals[arrivals < args.duration]
+    arrivals = make_arrivals(args)
     cache = load_cache(args.cache) if args.cache else None
     items = load_pool(args.pool, args.offset, len(arrivals),
                       limit=len(cache) if cache else None)
@@ -198,7 +210,9 @@ def main():
     p.add_argument("--cache", default=None)
     p.add_argument("--qa", required=True)
     p.add_argument("--pool", required=True)
-    p.add_argument("--rate", type=float, required=True)
+    p.add_argument("--rate", type=float, default=0.0)
+    p.add_argument("--low", type=float, default=0.0)
+    p.add_argument("--peak", type=float, default=0.0)
     p.add_argument("--duration", type=float, required=True)
     p.add_argument("--warmup", type=float, default=5)
     p.add_argument("--offset", type=int, default=0)
