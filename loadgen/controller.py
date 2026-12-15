@@ -12,7 +12,7 @@ DECISIONS = RESULTS / "t3_decisions.jsonl"
 PROM = ("/api/v1/namespaces/monitoring/services/"
         "monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query_range")
 QUERY = 'sum(rate(requests_total{stage="embedding"}[15s]))'
-CORES, BUDGET, INTERVAL, DRAIN = 3, 40, 20, 20
+CORES, BUDGET, INTERVAL, DRAIN = 3, 30, 20, 20
 CONFIGS = [("bge", "roberta", 0.558), ("minilm", "roberta", 0.469), ("minilm", "tiny", 0.410)]
 SCALED = {"embed": "bge", "qa": "roberta"}
 

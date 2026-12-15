@@ -108,11 +108,17 @@ def make_arrivals(args):
         gaps = rng.exponential(1 / args.rate, size=int(args.rate * args.duration * 3) + 100)
         arrivals = np.cumsum(gaps)
         return arrivals[arrivals < args.duration]
-    half = args.duration / 2
     gaps = rng.exponential(1 / args.peak, size=int(args.peak * args.duration * 1.5) + 100)
     times = np.cumsum(gaps)
     times = times[times < args.duration]
-    rate = args.low + (args.peak - args.low) * (1 - np.abs(times - half) / half)
+    if args.spikes:
+        inside = np.zeros(len(times), dtype=bool)
+        for s in (float(x) for x in args.spikes.split(",")):
+            inside |= (times >= s) & (times < s + args.spike_len)
+        rate = np.where(inside, args.peak, args.low)
+    else:
+        half = args.duration / 2
+        rate = args.low + (args.peak - args.low) * (1 - np.abs(times - half) / half)
     return times[rng.random(len(times)) < rate / args.peak]
 
 
@@ -213,6 +219,8 @@ def main():
     p.add_argument("--rate", type=float, default=0.0)
     p.add_argument("--low", type=float, default=0.0)
     p.add_argument("--peak", type=float, default=0.0)
+    p.add_argument("--spikes", default="")
+    p.add_argument("--spike-len", type=float, default=60.0)
     p.add_argument("--duration", type=float, required=True)
     p.add_argument("--warmup", type=float, default=5)
     p.add_argument("--offset", type=int, default=0)

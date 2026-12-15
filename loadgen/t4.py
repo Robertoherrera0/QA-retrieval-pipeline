@@ -1,4 +1,5 @@
 import os
+import random
 import json
 import subprocess
 import sys
@@ -50,14 +51,14 @@ def sample(stop, path, began):
             stop.wait(5)
 
 
-def load(tag, low, peak):
+def load(tag, low, peak, spikes=""):
     command = [
         "python", "loadgen.py",
         "--embed", "dns:///embed.qa.svc.cluster.local:50051",
         "--qa", "dns:///qa.qa.svc.cluster.local:50051",
         "--pool", "/data/testslice.jsonl", "--low", str(round(low, 3)), "--peak", str(round(peak, 3)),
         "--duration", str(SECONDS), "--warmup", "0", "--k", str(K), "--search", SEARCH,
-        "--seed", str(SEED), "--slo-ms", str(SLO), "--out", f"/data/loadruns/{tag}.json",
+        "--seed", str(SEED), "--spikes", spikes, "--slo-ms", str(SLO), "--out", f"/data/loadruns/{tag}.json",
     ]
     name = "loadgen-" + tag.replace("_", "-")
     overrides = {"spec": {
@@ -75,6 +76,11 @@ def load(tag, low, peak):
     return json.loads((RESULTS / "loadruns" / f"{tag}.json").read_text())
 
 
+def spike_starts():
+    rng = random.Random(SEED)
+    return ",".join(str(round(150 * k + rng.uniform(10, 80), 1)) for k in range(4))
+
+
 def static_size(cap, e, q, peak):
     ne, nq = controller.size(cap, "embed", e, peak), controller.size(cap, "qa", q, peak)
     slots = controller.BUDGET // CORES
@@ -87,7 +93,8 @@ def static_size(cap, e, q, peak):
 
 def main(mode):
     cap = controller.capacity()
-    low = 0.2 * pair_rate()
+    bursty = os.environ.get("TRACE") == "bursty"
+    low = (0.3 if bursty else 0.2) * pair_rate()
     custom = "PEAK" in os.environ
     peak = float(os.environ["PEAK"]) if custom else max(3 * pair_rate(), 8.0)
     if mode == "optimizer":
@@ -101,7 +108,7 @@ def main(mode):
         set_stage("embed", e, ne)
         set_stage("qa", q, nq)
     time.sleep(30)
-    tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "")
+    tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "") + ("_bursty" if bursty else "")
     csv = RESULTS / f"{tag}_cores.csv"
     stop, began = threading.Event(), time.time()
     thread = threading.Thread(target=sample, args=(stop, csv, began))
@@ -111,7 +118,7 @@ def main(mode):
         ctl = subprocess.Popen([sys.executable, str(REPO / "loadgen" / "controller.py"), str(SECONDS + 60)],
                                stdout=open(RESULTS / f"{tag}_controller.log", "w"),
                                stderr=subprocess.STDOUT)
-    result = load(tag, low, peak)
+    result = load(tag, low, peak, spike_starts() if bursty else "")
     stop.set()
     thread.join()
     if ctl:
