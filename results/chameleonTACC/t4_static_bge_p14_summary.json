@@ -1,0 +1,13 @@
+{
+  "mode": "static_bge",
+  "low": 0.4249600000000001,
+  "peak": 14.0,
+  "sent": 4220,
+  "failed": 1097,
+  "slo_attainment": 0.3684834123222749,
+  "p95_ms": 30000.0,
+  "f1": 0.5559947593559583,
+  "core_seconds": 23205,
+  "reconfigurations": 0,
+  "variant_switches": 0
+}

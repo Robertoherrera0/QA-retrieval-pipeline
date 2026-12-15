@@ -1,3 +1,4 @@
+import os
 import json
 import subprocess
 import sys
@@ -74,22 +75,33 @@ def load(tag, low, peak):
     return json.loads((RESULTS / "loadruns" / f"{tag}.json").read_text())
 
 
+def static_size(cap, e, q, peak):
+    ne, nq = controller.size(cap, "embed", e, peak), controller.size(cap, "qa", q, peak)
+    slots = controller.BUDGET // CORES
+    if ne + nq <= slots:
+        return ne, nq
+    best = max(range(1, slots), key=lambda n: min(controller.cap_n(cap, "embed", e, n),
+                                                  controller.cap_n(cap, "qa", q, slots - n)))
+    return best, slots - best
+
+
 def main(mode):
     cap = controller.capacity()
     low = 0.2 * pair_rate()
-    peak = max(3 * pair_rate(), 8.0)
+    custom = "PEAK" in os.environ
+    peak = float(os.environ["PEAK"]) if custom else max(3 * pair_rate(), 8.0)
     if mode == "optimizer":
         set_stage("embed", "minilm", 1)
         set_stage("qa", "tiny", 1)
         controller.DECISIONS.unlink(missing_ok=True)
     else:
         e, q = STATIC[mode]
-        ne, nq = controller.size(cap, "embed", e, peak), controller.size(cap, "qa", q, peak)
+        ne, nq = static_size(cap, e, q, peak)
         print(mode, "replicas", ne, nq, "cores", (ne + nq) * CORES, flush=True)
         set_stage("embed", e, ne)
         set_stage("qa", q, nq)
     time.sleep(30)
-    tag = f"t4_{mode}"
+    tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "")
     csv = RESULTS / f"{tag}_cores.csv"
     stop, began = threading.Event(), time.time()
     thread = threading.Thread(target=sample, args=(stop, csv, began))
