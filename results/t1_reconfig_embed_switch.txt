@@ -1,0 +1,10 @@
+22:17:45 scaling up embed-minilm to 1 replicas with 1 cores
+deployment.apps/embed-minilm paused
+deployment.apps/embed-minilm scaled
+deployment.apps/embed-minilm resumed
+Waiting for deployment "embed-minilm" rollout to finish: 0 of 1 updated replicas are available...
+deployment "embed-minilm" successfully rolled out
+22:17:57 ready, redirecting embed to minilm
+service/embed patched
+deployment.apps/embed-bge scaled
+22:18:17 embed-bge scaled down

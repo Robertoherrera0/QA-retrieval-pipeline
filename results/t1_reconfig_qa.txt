@@ -1,0 +1,3 @@
+qa active=roberta other=tiny
+(a) one more replica of qa-roberta ready_ms=12648 first_request_ms=20884 model_load_s=1.6899498229904566
+(b) first replica of qa-tiny ready_ms=13583 first_request_ms=27155 model_load_s=1.363176780025242

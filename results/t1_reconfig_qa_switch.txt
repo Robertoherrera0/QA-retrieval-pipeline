@@ -1,0 +1,10 @@
+23:09:16 scaling up qa-tiny to 1 replicas with 1 cores
+deployment.apps/qa-tiny paused
+deployment.apps/qa-tiny scaled
+deployment.apps/qa-tiny resumed
+Waiting for deployment "qa-tiny" rollout to finish: 0 of 1 updated replicas are available...
+deployment "qa-tiny" successfully rolled out
+23:09:28 ready, redirecting qa to tiny
+service/qa patched
+deployment.apps/qa-roberta scaled
+23:09:49 qa-roberta scaled down

@@ -1,0 +1,3 @@
+embed active=bge other=minilm
+(a) one more replica of embed-bge ready_ms=12711 first_request_ms=19585 model_load_s=3.24867216302664
+(b) first replica of embed-minilm ready_ms=13704 first_request_ms=29886 model_load_s=3.1205593310005497
