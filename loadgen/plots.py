@@ -9,7 +9,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 RESULTS = Path(__file__).resolve().parent.parent / "results" / "chameleonTACC"
-FIGURES = RESULTS.parent / "figures"
+M3 = RESULTS.parent / "m3"
+FIGURES = M3 / "figures"
 SLO = json.loads((RESULTS / "sla.json").read_text())["SLO_ms"]
 TIMEOUT_MS = 30000
 LEVEL = {("minilm", "tiny"): 0, ("minilm", "roberta"): 1, ("bge", "roberta"): 2}
@@ -26,7 +27,7 @@ def read_requests(tag):
 
 
 def read_cores(tag):
-    with open(RESULTS / f"{tag}_cores.csv") as f:
+    with open(M3 / "t4" / f"{tag}_cores.csv") as f:
         rows = list(csv.DictReader(f))
     t = np.array([int(r["t"]) for r in rows])
     level = np.array([LEVEL.get((r["embed"], r["qa"]), np.nan) for r in rows])
@@ -45,7 +46,7 @@ def rolling(due, values, end, stat, window=30, step=5):
 
 
 def plot_run(tag):
-    summary = json.loads((RESULTS / f"{tag}_summary.json").read_text())
+    summary = json.loads((M3 / "t4" / f"{tag}_summary.json").read_text())
     due, latency, f1 = read_requests(tag)
     t, level, cores = read_cores(tag)
     end = int(due.max()) + 1
@@ -87,7 +88,7 @@ def plot_run(tag):
 
 def main():
     rows = []
-    for path in sorted(RESULTS.glob("t4_*_summary.json")):
+    for path in sorted((M3 / "t4").glob("t4_*_summary.json")):
         tag = path.name.replace("_summary.json", "")
         if not (RESULTS / "loadruns" / f"{tag}.requests.jsonl").exists():
             continue

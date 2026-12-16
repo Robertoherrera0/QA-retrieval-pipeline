@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
-OUT=results/t1_switch.csv
-EVENTS=results/t1_switch_events.txt
+cd "$(dirname "$0")/../.."
+mkdir -p results/m3/t1
+OUT=results/m3/t1/t1_switch.csv
+EVENTS=results/m3/t1/t1_switch_events.txt
 echo "time_s,pod,requests_ok" > $OUT
 echo "$(date +%T) load started" > $EVENTS
-bash run_load_demo.sh 1.0 300 > results/t1_switch_load.txt &
+bash scripts/load_demo.sh 1.0 300 > results/m3/t1/t1_switch_load.txt &
 LOAD=$!
 ( sleep 40; bash k8s/switch.sh embed bge >> $EVENTS 2>&1; sleep 20; bash k8s/switch.sh qa roberta >> $EVENTS 2>&1 ) &
 START=$(date +%s)
@@ -17,7 +18,7 @@ while kill -0 $LOAD 2>/dev/null; do
   sleep 10
 done
 wait
-cp results/chameleonTACC/loadruns/demo_load.json results/t1_switch_load.json
-cat results/t1_switch_load.txt
-python3 -c "import json; d=json.load(open('results/t1_switch_load.json')); print('sent', d['sent'], 'failed', d['failed'])"
+cp results/chameleonTACC/loadruns/demo_load.json results/m3/t1/t1_switch_load.json
+cat results/m3/t1/t1_switch_load.txt
+python3 -c "import json; d=json.load(open('results/m3/t1/t1_switch_load.json')); print('sent', d['sent'], 'failed', d['failed'])"
 cat $EVENTS

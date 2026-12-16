@@ -4,7 +4,7 @@
 #   t7      runs the end to end configurations and the gold input ablation, then builds the report
 #   full    deploys, calibrates the SLA, runs the whole profiling sweep, runs t7, then builds the report
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 
 mode=${1:-report}
 export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/config}

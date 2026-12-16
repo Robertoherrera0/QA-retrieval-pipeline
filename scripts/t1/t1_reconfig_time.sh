@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
+mkdir -p results/m3/t1
 STAGE=$1
-OUT=results/t1_reconfig_${STAGE}.txt
+OUT=results/m3/t1/t1_reconfig_${STAGE}.txt
 if [ "$STAGE" = embed ]; then ALL="minilm bge"; else ALL="tiny roberta"; fi
 ACTIVE=$(kubectl -n qa get svc $STAGE -o jsonpath='{.spec.selector.variant}')
 for v in $ALL; do [ "$v" != "$ACTIVE" ] && OTHER=$v; done
@@ -28,7 +29,7 @@ measure() {
 }
 
 echo "$STAGE active=$ACTIVE other=$OTHER" | tee $OUT
-bash run_load_demo.sh 1.0 360 > results/t1_reconfig_${STAGE}_load.txt &
+bash scripts/load_demo.sh 1.0 360 > results/m3/t1/t1_reconfig_${STAGE}_load.txt &
 sleep 30
 dep=$STAGE-$ACTIVE
 before=$(kubectl -n qa get pods -l app=$dep -o jsonpath='{.items[*].metadata.name}')
@@ -38,7 +39,7 @@ measure $dep $t0 "$before" "(a) one more replica of $dep"
 kubectl -n qa scale deploy/$dep --replicas=1 > /dev/null
 sleep 30
 t0=$(now)
-bash k8s/switch.sh $STAGE $OTHER > results/t1_reconfig_${STAGE}_switch.txt 2>&1 &
+bash k8s/switch.sh $STAGE $OTHER > results/m3/t1/t1_reconfig_${STAGE}_switch.txt 2>&1 &
 measure $STAGE-$OTHER $t0 "" "(b) first replica of $STAGE-$OTHER"
 wait
-cat results/t1_reconfig_${STAGE}_load.txt
+cat results/m3/t1/t1_reconfig_${STAGE}_load.txt

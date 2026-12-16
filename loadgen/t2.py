@@ -3,12 +3,13 @@ import subprocess
 import time
 from pathlib import Path
 
-from harness import RESULTS, probe
+from harness import M3, RESULTS, probe
 
 REPO = Path(__file__).resolve().parent.parent
 SLA = json.loads((RESULTS / "sla.json").read_text())
 SLO, K, SEARCH = SLA["SLO_ms"], SLA["reference"]["k"], SLA["reference"]["search"]
-LOG = RESULTS / "t2_profile.jsonl"
+LOG = M3 / "t2" / "t2_profile.jsonl"
+LOG.parent.mkdir(parents=True, exist_ok=True)
 CORES, SPARE = 3, 6
 VARIANTS = {"embed": ["minilm", "bge"], "qa": ["tiny", "roberta"]}
 CHEAP = {"embed": "minilm", "qa": "tiny"}

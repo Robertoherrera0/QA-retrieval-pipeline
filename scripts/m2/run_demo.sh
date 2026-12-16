@@ -1,7 +1,7 @@
 #!/bin/bash
 # usage bash run_demo.sh [QUESTION_INDEX]
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/config}
 index=${1:-0}
 results=$PWD/results/chameleonTACC

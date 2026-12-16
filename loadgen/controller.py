@@ -6,9 +6,10 @@ import time
 from pathlib import Path
 from urllib.parse import quote
 
-RESULTS = Path(__file__).resolve().parent.parent / "results" / "chameleonTACC"
-PROFILE = RESULTS / "t2_profile.jsonl"
-DECISIONS = RESULTS / "t3_decisions.jsonl"
+M3 = Path(__file__).resolve().parent.parent / "results" / "m3"
+PROFILE = M3 / "t2" / "t2_profile.jsonl"
+DECISIONS = M3 / "t4" / "t3_decisions.jsonl"
+DECISIONS.parent.mkdir(parents=True, exist_ok=True)
 PROM = ("/api/v1/namespaces/monitoring/services/"
         "monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query_range")
 QUERY = 'sum(rate(requests_total{stage="embedding"}[15s]))'

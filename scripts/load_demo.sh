@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sends open loop load to the deployed pipeline while the dashboard is open
-cd "$(dirname "$0")/loadgen"
+cd "$(dirname "$0")/../loadgen"
 python3 - "${1:-8.0}" "${2:-120}" <<'PY'
 import json, sys
 from harness import RESULTS, probe

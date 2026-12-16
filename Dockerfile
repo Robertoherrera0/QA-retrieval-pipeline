@@ -18,9 +18,9 @@ RUN pip install --upgrade pip && \
     pip install jupyter
 
 COPY README.md .
-COPY load_models.ipynb .
-COPY load_dataset.ipynb .
-COPY qa_pipeline.ipynb .
+COPY notebooks/load_models.ipynb .
+COPY notebooks/load_dataset.ipynb .
+COPY notebooks/qa_pipeline.ipynb .
 
 # Expose Jupyter port
 EXPOSE 8888

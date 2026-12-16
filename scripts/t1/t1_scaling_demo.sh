@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
+mkdir -p results/m3/t1
 STAGE="${1:-embed}"
 RATE="${2:-2.0}"
-OUT=results/t1_scaling_${STAGE}.csv
-EVENTS=results/t1_scaling_${STAGE}_events.txt
+OUT=results/m3/t1/t1_scaling_${STAGE}.csv
+EVENTS=results/m3/t1/t1_scaling_${STAGE}_events.txt
 kubectl -n qa scale deploy/$STAGE --replicas=1
 kubectl -n qa rollout status deploy/$STAGE
 sleep 20
 echo "time_s,pod,requests_ok" > $OUT
 : > $EVENTS
-bash run_load_demo.sh $RATE 150 > results/t1_scaling_${STAGE}_load.txt &
+bash scripts/load_demo.sh $RATE 150 > results/m3/t1/t1_scaling_${STAGE}_load.txt &
 LOAD=$!
 START=$(date +%s)
 SCALED=0
@@ -27,5 +28,5 @@ while kill -0 $LOAD 2>/dev/null; do
   sleep 10
 done
 wait $LOAD
-cat results/t1_scaling_${STAGE}_load.txt
+cat results/m3/t1/t1_scaling_${STAGE}_load.txt
 cat $EVENTS

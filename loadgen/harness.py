@@ -5,6 +5,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 RESULTS = Path(os.environ.get("RESULTS_HOST", REPO / "results" / "chameleonTACC"))
+M3 = REPO / "results" / "m3"
 POOL = RESULTS / "loadpool.jsonl"
 
 

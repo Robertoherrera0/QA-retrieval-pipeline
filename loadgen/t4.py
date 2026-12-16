@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import controller
-from harness import RESULTS
+from harness import M3, RESULTS
 
 REPO = Path(__file__).resolve().parent.parent
 SLA = json.loads((RESULTS / "sla.json").read_text())
@@ -32,7 +32,7 @@ def set_stage(stage, active, replicas):
 
 
 def pair_rate():
-    for line in (RESULTS / "t2_profile.jsonl").read_text().splitlines():
+    for line in (M3 / "t2" / "t2_profile.jsonl").read_text().splitlines():
         r = json.loads(line)
         if r.get("kind") == "final" and r["key"] == "pair_bge_roberta_x1":
             return r["max_rps"]
@@ -122,14 +122,14 @@ def main(mode):
     time.sleep(30)
     suffix, trace_args = trace(kind, c1, peak)
     tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "") + suffix
-    csv = RESULTS / f"{tag}_cores.csv"
+    csv = M3 / "t4" / f"{tag}_cores.csv"
     stop, began = threading.Event(), time.time()
     thread = threading.Thread(target=sample, args=(stop, csv, began))
     thread.start()
     ctl = None
     if mode == "optimizer":
         ctl = subprocess.Popen([sys.executable, str(REPO / "loadgen" / "controller.py"), str(SECONDS + 60)],
-                               stdout=open(RESULTS / f"{tag}_controller.log", "w"),
+                               stdout=open(M3 / "t4" / f"{tag}_controller.log", "w"),
                                stderr=subprocess.STDOUT)
     result = load(tag, trace_args)
     stop.set()
@@ -149,7 +149,7 @@ def main(mode):
                "failed": result["failed"], "slo_attainment": result["slo_attainment"],
                "p95_ms": result["p95_ms"], "f1": result["f1"], "core_seconds": core_seconds,
                "reconfigurations": applies, "variant_switches": switches}
-    (RESULTS / f"{tag}_summary.json").write_text(json.dumps(summary, indent=2))
+    (M3 / "t4" / f"{tag}_summary.json").write_text(json.dumps(summary, indent=2))
     print(summary, flush=True)
 
 
