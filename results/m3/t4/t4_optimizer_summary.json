@@ -4,10 +4,10 @@
   "peak": 8.0,
   "sent": 2536,
   "failed": 0,
-  "slo_attainment": 1.0,
-  "p95_ms": 2515.738619331387,
-  "f1": 0.4838550649581595,
-  "core_seconds": 15876,
-  "reconfigurations": 10,
+  "slo_attainment": 0.9893533123028391,
+  "p95_ms": 5222.969070702675,
+  "f1": 0.4962366003055219,
+  "core_seconds": 13155,
+  "reconfigurations": 11,
   "variant_switches": 5
 }
