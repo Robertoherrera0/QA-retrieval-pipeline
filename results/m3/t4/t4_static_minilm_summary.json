@@ -1,11 +1,11 @@
 {
   "mode": "static_minilm",
-  "low": 0.4249600000000001,
+  "trace": "ramp",
   "peak": 8.0,
   "sent": 2536,
   "failed": 0,
   "slo_attainment": 1.0,
-  "p95_ms": 965.810951689491,
+  "p95_ms": 1095.8204289636342,
   "f1": 0.41191167517954336,
   "core_seconds": 10728,
   "reconfigurations": 0,
