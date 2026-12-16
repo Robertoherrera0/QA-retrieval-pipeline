@@ -14,6 +14,7 @@ PROM = ("/api/v1/namespaces/monitoring/services/"
         "monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query_range")
 QUERY = 'sum(rate(requests_total{stage="embedding"}[15s]))'
 CORES, BUDGET, INTERVAL, DRAIN = 3, 30, 20, 20
+NODE_SLOTS = 15
 CONFIGS = [("bge", "roberta", 0.558), ("minilm", "roberta", 0.469), ("minilm", "tiny", 0.410)]
 SCALED = {"embed": "bge", "qa": "roberta"}
 
@@ -85,15 +86,25 @@ def state():
     return out
 
 
+def pods():
+    items = json.loads(kube("-n", "qa", "get", "deploy", "-o", "json"))["items"]
+    return sum(d["spec"]["replicas"] for d in items)
+
+
 def apply_stage(stage, variant, n, old):
     name = f"{stage}-{variant}"
-    kube("-n", "qa", "scale", f"deploy/{name}", f"--replicas={n}")
+    have = int(kube("-n", "qa", "get", "deploy", name, "-o", "jsonpath={.spec.replicas}"))
+    first = min(n, have + NODE_SLOTS - pods())
+    kube("-n", "qa", "scale", f"deploy/{name}", f"--replicas={first}")
     kube("-n", "qa", "rollout", "status", f"deploy/{name}", "--timeout=300s")
     if old != variant:
         kube("-n", "qa", "patch", "svc", stage, "-p",
              json.dumps({"spec": {"selector": {"variant": variant}}}))
         time.sleep(DRAIN)
         kube("-n", "qa", "scale", f"deploy/{stage}-{old}", "--replicas=0")
+    if first < n:
+        kube("-n", "qa", "scale", f"deploy/{name}", f"--replicas={n}")
+        kube("-n", "qa", "rollout", "status", f"deploy/{name}", "--timeout=300s")
 
 
 def main():
