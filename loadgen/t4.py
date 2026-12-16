@@ -64,6 +64,7 @@ def load(tag, trace_args):
     overrides = {"spec": {
         "containers": [{
             "name": name, "image": "qa-loadgen:latest", "imagePullPolicy": "Never",
+            "ports": [{"name": "metrics", "containerPort": 9100}],
             "env": [{"name": "GRPC_DNS_RESOLVER", "value": "native"}],
             "command": command,
             "volumeMounts": [{"name": "data", "mountPath": "/data"}],
@@ -72,7 +73,7 @@ def load(tag, trace_args):
     }}
     sh("kubectl", "-n", "qa", "delete", "pod", name, "--ignore-not-found")
     sh("kubectl", "-n", "qa", "run", name, "--rm", "-i", "--quiet", "--restart=Never",
-       "--image=qa-loadgen:latest", "--image-pull-policy=Never", "--overrides=" + json.dumps(overrides))
+       "--image=qa-loadgen:latest", "--image-pull-policy=Never", "--labels=app=loadgen", "--overrides=" + json.dumps(overrides))
     return json.loads((RESULTS / "loadruns" / f"{tag}.json").read_text())
 
 

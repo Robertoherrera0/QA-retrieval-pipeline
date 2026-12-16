@@ -9,9 +9,13 @@ from collections import Counter
 import grpc
 import numpy as np
 from google.protobuf import json_format
+from prometheus_client import Counter as PromCounter, start_http_server
 
 import qa_pb2
 import qa_pb2_grpc
+
+F1_SUM = PromCounter("loadgen_f1", "Sum of F1 over answered requests")
+ANSWERED = PromCounter("loadgen_answers", "Answered requests")
 
 ROUND_ROBIN = json.dumps({"loadBalancingConfig": [{"round_robin": {}}]})
 
@@ -123,6 +127,7 @@ def make_arrivals(args):
 
 
 async def run(args):
+    start_http_server(9100)
     rng = np.random.default_rng(args.seed)
     arrivals = make_arrivals(args)
     cache = load_cache(args.cache) if args.cache else None
@@ -175,6 +180,8 @@ async def run(args):
             record.update(ok=False, error=type(error).__name__)
         else:
             em, f1 = score(answer.answer, items[index]["answer"])
+            F1_SUM.inc(f1)
+            ANSWERED.inc()
             intended = start + due
             record.update(
                 ok=True,

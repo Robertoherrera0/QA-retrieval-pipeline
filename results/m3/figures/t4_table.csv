@@ -1,6 +1,6 @@
 run,peak_rps,slo_attainment_pct,f1,core_seconds,reconfigurations
 t4_optimizer_bursty,8.0,78.85,0.481,12933,7
-t4_optimizer_drift,8.0,54.34,0.517,3921,3
+t4_optimizer_drift,8.0,54.34,0.516,3696,1
 t4_optimizer_p14,14.0,16.4,0.559,20262,8
 t4_optimizer,8.0,98.94,0.496,13155,11
 t4_static_bge_bursty,8.0,100.0,0.557,17940,0
