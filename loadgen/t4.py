@@ -1,6 +1,6 @@
+import json
 import os
 import random
-import json
 import subprocess
 import sys
 import threading
@@ -51,14 +51,14 @@ def sample(stop, path, began):
             stop.wait(5)
 
 
-def load(tag, low, peak, spikes=""):
+def load(tag, trace_args):
     command = [
         "python", "loadgen.py",
         "--embed", "dns:///embed.qa.svc.cluster.local:50051",
         "--qa", "dns:///qa.qa.svc.cluster.local:50051",
-        "--pool", "/data/testslice.jsonl", "--low", str(round(low, 3)), "--peak", str(round(peak, 3)),
+        "--pool", "/data/testslice.jsonl", *trace_args,
         "--duration", str(SECONDS), "--warmup", "0", "--k", str(K), "--search", SEARCH,
-        "--seed", str(SEED), "--spikes", spikes, "--slo-ms", str(SLO), "--out", f"/data/loadruns/{tag}.json",
+        "--seed", str(SEED), "--slo-ms", str(SLO), "--out", f"/data/loadruns/{tag}.json",
     ]
     name = "loadgen-" + tag.replace("_", "-")
     overrides = {"spec": {
@@ -81,6 +81,16 @@ def spike_starts():
     return ",".join(str(round(150 * k + rng.uniform(10, 80), 1)) for k in range(4))
 
 
+def trace(kind, c1, peak):
+    if kind == "bursty":
+        return "_bursty", ["--low", str(round(0.3 * c1, 3)), "--peak", str(round(peak, 3)),
+                           "--spikes", spike_starts()]
+    if kind == "drift":
+        return "_drift", ["--rate", str(round(0.5 * c1, 3)), "--pool2", "/data/qasper_pool.jsonl",
+                          "--switch-at", str(SECONDS / 2)]
+    return "", ["--low", str(round(0.2 * c1, 3)), "--peak", str(round(peak, 3))]
+
+
 def static_size(cap, e, q, peak):
     ne, nq = controller.size(cap, "embed", e, peak), controller.size(cap, "qa", q, peak)
     slots = controller.BUDGET // CORES
@@ -92,11 +102,13 @@ def static_size(cap, e, q, peak):
 
 
 def main(mode):
+    kind = os.environ.get("TRACE", "ramp")
+    if kind == "drift" and mode != "optimizer":
+        sys.exit("the drift trace runs with the optimizer only")
     cap = controller.capacity()
-    bursty = os.environ.get("TRACE") == "bursty"
-    low = (0.3 if bursty else 0.2) * pair_rate()
+    c1 = pair_rate()
     custom = "PEAK" in os.environ
-    peak = float(os.environ["PEAK"]) if custom else max(3 * pair_rate(), 8.0)
+    peak = float(os.environ["PEAK"]) if custom else max(3 * c1, 8.0)
     if mode == "optimizer":
         set_stage("embed", "minilm", 1)
         set_stage("qa", "tiny", 1)
@@ -108,7 +120,8 @@ def main(mode):
         set_stage("embed", e, ne)
         set_stage("qa", q, nq)
     time.sleep(30)
-    tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "") + ("_bursty" if bursty else "")
+    suffix, trace_args = trace(kind, c1, peak)
+    tag = f"t4_{mode}" + (f"_p{round(peak)}" if custom else "") + suffix
     csv = RESULTS / f"{tag}_cores.csv"
     stop, began = threading.Event(), time.time()
     thread = threading.Thread(target=sample, args=(stop, csv, began))
@@ -118,7 +131,7 @@ def main(mode):
         ctl = subprocess.Popen([sys.executable, str(REPO / "loadgen" / "controller.py"), str(SECONDS + 60)],
                                stdout=open(RESULTS / f"{tag}_controller.log", "w"),
                                stderr=subprocess.STDOUT)
-    result = load(tag, low, peak, spike_starts() if bursty else "")
+    result = load(tag, trace_args)
     stop.set()
     thread.join()
     if ctl:
@@ -132,7 +145,7 @@ def main(mode):
             r = json.loads(line)
             applies += r["action"] == "apply"
             switches += r["action"] == "apply" and r["switch"]
-    summary = {"mode": mode, "low": low, "peak": peak, "sent": result["sent"],
+    summary = {"mode": mode, "trace": kind, "peak": peak, "sent": result["sent"],
                "failed": result["failed"], "slo_attainment": result["slo_attainment"],
                "p95_ms": result["p95_ms"], "f1": result["f1"], "core_seconds": core_seconds,
                "reconfigurations": applies, "variant_switches": switches}
@@ -140,4 +153,5 @@ def main(mode):
     print(summary, flush=True)
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])
