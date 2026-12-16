@@ -1,0 +1,11 @@
+run,peak_rps,slo_attainment_pct,f1,core_seconds,reconfigurations
+t4_optimizer_bursty,8.0,77.24,0.511,14034,9
+t4_optimizer_drift,8.0,54.34,0.517,3921,3
+t4_optimizer_p14,14.0,16.4,0.559,20262,8
+t4_optimizer,8.0,99.57,0.527,13422,12
+t4_static_bge_bursty,8.0,100.0,0.557,17940,0
+t4_static_bge_p14,14.0,36.85,0.556,23205,0
+t4_static_bge,8.0,100.0,0.563,17940,0
+t4_static_minilm_bursty,8.0,100.0,0.414,10728,0
+t4_static_minilm_p14,14.0,100.0,0.41,17910,0
+t4_static_minilm,8.0,100.0,0.412,10728,0
