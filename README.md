@@ -64,7 +64,7 @@ This builds the load generator image, loads the Grafana dashboard, runs the thre
 
 | Task | Command | Arguments |
 |---|---|---|
-| T1 scaling from 1 to 3 replicas | `bash scripts/t1/t1_scaling_demo.sh embed 2.0` | The stage, `embed` or `qa`, and the request rate in requests per second |
+| T1 scaling from 1 to 3 replicas | `bash scripts/t1/t1_scaling_demo.sh embed-bge 2.0` | The deployment to scale (`embed-minilm`, `embed-bge`, `qa-tiny` or `qa-roberta`), and the request rate in requests per second |
 | T1 reconfiguration times | `bash scripts/t1/t1_reconfig_time.sh embed` | The stage, `embed` or `qa` |
 | T1 switch between variants | `bash scripts/t1/t1_switch_demo.sh` | None |
 | T2 profiling | `python3 loadgen/t2.py` | None |
@@ -116,6 +116,7 @@ bash scripts/m2/run_scaling_demo.sh 4.0
 ```
 
 The first sends question number 5 through both services, and the second runs the load test with 1 replica and then with 4 replicas of each service. The Milestone 2 tables and plots are in `results/chameleonTACC/report/`, and the values of the objective are in `results/chameleonTACC/sla.json`.
+
 ## Team
 
 Roberto Herrera, Bach Nguyen
